@@ -26,6 +26,7 @@
 
 ### `internal/apitest` — E2E HTTP (httptest + SQLite `:memory:`)
 - `TestHealthz` — 200 + header de segurança `X-Content-Type-Options: nosniff`.
+- `TestDashboardSummary` — `GET /api/dashboard/summary` agrega totais corretos (1 cliente, 2 cobranças, 1 paga, 1 vencida, `amount_due_cents`=10000, `amount_paid_cents`=20000, `recent_charges`=2 com `overdue_days` calculado); **sem token → 401**.
 - `TestAuthFluxo` — registro 201 + token; duplicado 409; senha fraca 400; login 200; senha errada 401; token inválido/ausente 401.
 - `TestClientsCRUD` — create 201 → get 200 → update 200 → list (array) → delete 200 → get 404; telefone inválido 400.
 - `TestIsolamentoEntreUsuarios` — usuário B recebe **404** em GET/PUT/DELETE do cliente de A (sem vazão cross-tenant).
@@ -48,6 +49,8 @@
 | `POST /api/charges/{id}/pay` | 200 paid | ✅ |
 | `GET /api/charges/overdue` pós-pay | `[]` | ✅ |
 | `GET /api/clients` sem token | 401 | ✅ |
+| `GET /api/dashboard/summary` (instância demo :4131) | 200 agregados | ✅ `{clients:3, charges:3, paid:1, overdue:2, amount_due_cents:57850, amount_paid_cents:120000}` + `recent_charges` com 3 itens |
+| `GET /api/dashboard/summary` sem token | 401 | ✅ (coberto por `TestDashboardSummary`) |
 
 **CRC16 verificado independentemente em Python** sobre o payload real: `B082 == B082` ✅.
 
@@ -61,6 +64,8 @@
 - **Segredos:** `JWT_SECRET` via env (fallback aleatório em dev); senha nunca serializada (`json:"-"`).
 - **Timeouts de servidor:** ReadHeader 10s, Read/Write 30s, Idle 120s; graceful shutdown via `signal.NotifyContext`.
 
-## 5. Nota da Fase 1: **9.5/10**
+## 5. Nota da Fase 1: **9.5/10** (revalidado pós-dashboard)
+
+> **Addendum (deploy do dashboard):** novo endpoint `GET /api/dashboard/summary` (handler `internal/handlers/dashboard.go`, rota em `internal/router/router.go`) validado por `TestDashboardSummary` (`go test -race` ok) e smoke ao vivo na instância demo `:4131`. Nota mantida em 9.5/10 — nenhuma regressão nos testes anteriores.
 
 Todos os requisitos funcionais e de segurança verificados com evidência (testes -race + smoke ao vivo). Ressalva menor (0.5): rate limiter com mapa sem expiração de IPs inativos (suficiente para mock/dev; em produção usar Redis ou expiração).

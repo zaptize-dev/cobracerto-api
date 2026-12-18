@@ -33,6 +33,7 @@ func New(d Deps) http.Handler {
 
 	authH := &handlers.AuthHandler{DB: d.DB, Auth: d.Auth}
 	clientH := &handlers.ClientHandler{DB: d.DB}
+	dashH := &handlers.DashboardHandler{DB: d.DB}
 	chargeH := &handlers.ChargeHandler{
 		DB:       d.DB,
 		Queue:    d.Queue,
@@ -58,6 +59,9 @@ func New(d Deps) http.Handler {
 	mux.Handle("GET /api/clients/{id}", d.Auth.Middleware(http.HandlerFunc(clientH.Get)))
 	mux.Handle("PUT /api/clients/{id}", d.Auth.Middleware(http.HandlerFunc(clientH.Update)))
 	mux.Handle("DELETE /api/clients/{id}", d.Auth.Middleware(http.HandlerFunc(clientH.Delete)))
+
+	// Dashboard (protegido por JWT).
+	mux.Handle("GET /api/dashboard/summary", d.Auth.Middleware(http.HandlerFunc(dashH.Summary)))
 
 	// Cobranças Pix (protegidas por JWT).
 	mux.Handle("POST /api/charges", d.Auth.Middleware(http.HandlerFunc(chargeH.Create)))
