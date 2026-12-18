@@ -1,0 +1,18 @@
+# Binário e artefatos
+/cobracerto
+*.exe
+*.test
+*.out
+
+# Banco SQLite local
+*.db
+*.db-wal
+*.db-shm
+
+# Ambiente
+.env
+.env.local
+node_modules/
+.tenet-deploy.json
+__pycache__/
+.DS_Store
